@@ -1,0 +1,20 @@
+<?php require '../layout.php';auth('admin');head('Dashboard Admin');
+$s=[
+ ['Total Pelanggan',(int)q("SELECT COUNT(*) c FROM users WHERE role='user'")->fetch()['c'],'fa-users'],
+ ['Total Owner',(int)q("SELECT COUNT(*) c FROM users WHERE role='owner'")->fetch()['c'],'fa-user-tie'],
+ ['Total Booking',(int)q('SELECT COUNT(*) c FROM booking')->fetch()['c'],'fa-calendar-check'],
+ ['Booking Hari Ini',(int)q('SELECT COUNT(*) c FROM booking WHERE tanggal=CURDATE()')->fetch()['c'],'fa-calendar-day'],
+ ['Menunggu Konfirmasi',(int)q("SELECT COUNT(*) c FROM booking WHERE status='Pending'")->fetch()['c'],'fa-hourglass-half'],
+ ['Pembayaran Menunggu',(int)q("SELECT COUNT(*) c FROM pembayaran WHERE status='Menunggu'")->fetch()['c'],'fa-money-bill-transfer'],
+ ['Total Transaksi',(int)q('SELECT COUNT(*) c FROM transaksi')->fetch()['c'],'fa-receipt'],
+ ['Total Pendapatan',rp(q("SELECT COALESCE(SUM(t.total),0) c FROM transaksi t WHERE EXISTS(SELECT 1 FROM pembayaran p WHERE p.transaksi_id=t.id AND p.status='Lunas')")->fetch()['c']),'fa-sack-dollar'],
+ ['Lapangan Aktif',(int)q('SELECT COUNT(*) c FROM lapangan WHERE aktif=1')->fetch()['c'],'fa-futbol']
+];
+$chart=q("SELECT tanggal,COUNT(*) total FROM booking WHERE tanggal>=DATE_SUB(CURDATE(),INTERVAL 6 DAY) GROUP BY tanggal ORDER BY tanggal")->fetchAll();
+$chartMap=[];foreach($chart as $day)$chartMap[$day['tanggal']]=(int)$day['total'];$chartMax=max(1,max(array_values($chartMap)?:[0]));?>
+<section class="arena-banner admin-banner mb-4"><div><span class="eyebrow">ADMIN CONTROL ROOM</span><h2>Operate The Arena</h2><p>Kelola booking, pelanggan, lapangan, fasilitas, dan pembayaran dari satu pusat kendali.</p></div><i class="fa-solid fa-chart-line"></i></section>
+<div class="row g-3"><?php foreach($s as [$l,$v,$i]):?><div class="col-6 col-xl-4"><div class="card hov p-3 d-flex flex-row align-items-center gap-3"><div class="ic"><i class="fa-solid <?=$i?>"></i></div><div><div class="text-muted small"><?=$l?></div><div class="fs-4 fw-bold"><?=$v?></div></div></div></div><?php endforeach?></div>
+<section class="chart-card card p-4 mt-4"><div class="d-flex justify-content-between align-items-center mb-3"><div><span class="eyebrow">Last 7 Days</span><h5 class="fw-bold text-uppercase mb-0 mt-1">Booking Activity</h5></div><span class="text-neon small fw-bold"><?=array_sum($chartMap)?> Booking</span></div><div class="arena-bars"><?php for($i=6;$i>=0;$i--):$date=date('Y-m-d',strtotime("-$i days"));$value=$chartMap[$date]??0;$height=$value?$value/$chartMax*100:4;?><div class="arena-bar"><span style="height:<?=$height?>%"></span><small><?=date('D',strtotime($date))?></small><b><?=$value?></b></div><?php endfor?></div></section>
+<div class="dashboard-actions"><h5 class="fw-bold mb-3">Akses operasional</h5><div class="dashboard-action-grid"><a href="booking.php"><i class="fa-solid fa-calendar-check"></i><span>Booking & pembayaran</span><i class="fa-solid fa-arrow-right"></i></a><a href="crud.php?t=lapangan"><i class="fa-solid fa-futbol"></i><span>Kelola lapangan</span><i class="fa-solid fa-arrow-right"></i></a><a href="crud.php?t=makanan"><i class="fa-solid fa-burger"></i><span>Kelola makanan</span><i class="fa-solid fa-arrow-right"></i></a><a href="crud.php?t=fasilitas"><i class="fa-solid fa-building"></i><span>Kelola fasilitas</span><i class="fa-solid fa-arrow-right"></i></a><a href="laporan.php"><i class="fa-solid fa-chart-line"></i><span>Laporan operasional</span><i class="fa-solid fa-arrow-right"></i></a><a href="../profil.php"><i class="fa-solid fa-user"></i><span>Profil Admin</span><i class="fa-solid fa-arrow-right"></i></a></div></div>
+<h5 class="fw-bold mt-4">Booking terbaru</h5><div class="card"><div class="table-responsive"><table class="table m-0"><tbody><?php foreach(q('SELECT b.*,u.nama un,l.nama ln FROM booking b JOIN users u ON u.id=b.user_id JOIN lapangan l ON l.id=b.lapangan_id ORDER BY b.id DESC LIMIT 5')->fetchAll() as $x):?>
+<tr><td><?=e($x['un'])?></td><td><?=e($x['ln'])?></td><td><?=date('d/m/Y',strtotime($x['tanggal']))?></td><td><?=rp($x['total'])?></td><td><?=badge($x['status'])?></td></tr><?php endforeach?></tbody></table></div></div><?php foot();

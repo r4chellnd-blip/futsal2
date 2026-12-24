@@ -1,0 +1,11 @@
+# Konfigurasi database lokal
+config.php
+database.sql
+
+# File rahasia
+.env
+.env.*
+
+# File upload pengguna
+/uploads/*
+!/uploads/.gitkeep
