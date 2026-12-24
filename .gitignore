@@ -9,3 +9,10 @@ database.sql
 # File upload pengguna
 /uploads/*
 !/uploads/.gitkeep
+# File rahasia dan database lokal
+.env
+.env.*
+config.php
+database.sql
+database1.sql
+base.sql
